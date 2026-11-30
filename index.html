@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dipak Pandey | 3D Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #06060b;
+      --panel: rgba(12, 12, 20, 0.92);
+      --card: rgba(255,255,255,0.05);
+      --border: rgba(255,255,255,0.1);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #22d3ee;
+      --accent2: #a78bfa;
+      --success: #34d399;
+      --danger: #f87171;
+      --glow: rgba(34,211,238,0.4);
+    }
+    [data-theme="light"] {
+      --bg: #eef2ff;
+      --panel: rgba(255,255,255,0.94);
+      --card: rgba(0,0,0,0.03);
+      --border: rgba(0,0,0,0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0891b2;
+      --accent2: #7c3aed;
+      --success: #059669;
+      --danger: #dc2626;
+      --glow: rgba(8,145,178,0.3);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+    #game-canvas { position: fixed; inset: 0; z-index: 0; display: block; }
+
+    /* HUD */
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .hud > * { pointer-events: auto; }
+
+    .top-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.55), transparent);
+    }
+    [data-theme="light"] .top-bar {
+      background: linear-gradient(to bottom, rgba(255,255,255,0.7), transparent);
+    }
+
+    .logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.4rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .top-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+    .icon-btn {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      transition: 0.25s;
+      backdrop-filter: blur(12px);
+    }
+    .icon-btn:hover { border-color: var(--accent); transform: scale(1.06); }
+
+    /* Speedometer / Status */
+    .status-bar {
+      position: absolute;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.55rem 1.4rem;
+      backdrop-filter: blur(16px);
+      font-size: 0.88rem;
+      color: var(--muted);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+    .status-bar strong { color: var(--accent); }
+    .key-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-left: 0.5rem;
+    }
+    .key {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      background: rgba(255,255,255,0.08);
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    [data-theme="light"] .key { background: rgba(0,0,0,0.06); }
+
+    /* Section Panel */
+    .section-panel {
+      position: absolute;
+      top: 50%;
+      right: 1.5rem;
+      transform: translateY(-50%);
+      width: min(420px, 92vw);
+      max-height: 78vh;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s, transform 0.4s;
+      transform: translateY(-50%) translateX(30px);
+    }
+    .section-panel.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(-50%) translateX(0);
+    }
+    .panel-header {
+      padding: 1.1rem 1.35rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-header h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .panel-close {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .panel-close:hover { background: var(--danger); color: #fff; border-color: transparent; }
+    .panel-body {
+      padding: 1.25rem 1.35rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .panel-body p { color: var(--muted); margin-bottom: 0.9rem; line-height: 1.65; font-size: 0.98rem; }
+    .panel-body h3 { font-size: 1.05rem; margin-bottom: 0.6rem; }
+    .tag {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      background: rgba(34,211,238,0.12);
+      color: var(--accent);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      margin-right: 0.4rem;
+      margin-bottom: 0.4rem;
+    }
+
+    /* Minimap / Waypoints */
+    .minimap {
+      position: absolute;
+      bottom: 1.5rem;
+      left: 1.5rem;
+      width: 160px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0.75rem;
+      backdrop-filter: blur(14px);
+      font-size: 0.78rem;
+    }
+    .minimap h4 {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    .waypoint {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+      color: var(--muted);
+    }
+    .waypoint:hover, .waypoint.active {
+      background: rgba(34,211,238,0.12);
+      color: var(--accent);
+    }
+    .waypoint .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* Intro overlay */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(6,6,11,0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      transition: opacity 0.6s;
+    }
+    .intro-overlay.hidden { opacity: 0; pointer-events: none; }
+    .intro-overlay h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2.2rem, 6vw, 3.5rem);
+      margin-bottom: 0.5rem;
+    }
+    .intro-overlay h1 span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .intro-overlay p { color: var(--muted); max-width: 420px; margin-bottom: 1.75rem; }
+    .controls-guide {
+      display: flex;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .control-item .keys {
+      display: flex;
+      gap: 0.3rem;
+    }
+    .start-btn {
+      padding: 0.9rem 2.2rem;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #06b6d4);
+      color: #0a0a0f;
+      font-weight: 700;
+      font-size: 1.05rem;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 0 30px var(--glow);
+      transition: 0.3s;
+    }
+    .start-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 40px var(--glow); }
+
+    /* Quiz & Notes inside panel */
+    .option-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.92rem;
+      transition: 0.2s;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(34,211,238,0.08); }
+    .option-btn.correct { border-color: var(--success); background: rgba(52,211,153,0.15); }
+    .option-btn.wrong { border-color: var(--danger); background: rgba(248,113,113,0.12); }
+    .option-btn:disabled { cursor: default; }
+
+    .upload-area {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 1rem;
+      transition: 0.25s;
+    }
+    .upload-area:hover { border-color: var(--accent); }
+    .upload-area input { display: none; }
+
+    .note-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.7rem 0.9rem;
+      background: var(--card);
+      border-radius: 10px;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+    }
+    .note-item button {
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-family: inherit;
+    }
+    .note-item button:hover { background: var(--accent); color: #0a0a0f; }
+
+    .contact-link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      background: var(--card);
+      border-radius: 12px;
+      margin-bottom: 0.6rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: 0.25s;
+      border: 1px solid transparent;
+    }
+    .contact-link:hover { border-color: var(--accent); transform: translateX(4px); }
+
+    /* Mobile controls */
+    .mobile-controls {
+      display: none;
+      position: absolute;
+      bottom: 5.5rem;
+      right: 1.2rem;
+      gap: 0.4rem;
+      flex-direction: column;
+      align-items: center;
+    }
+    .mobile-controls .row { display: flex; gap: 0.4rem; }
+    .m-btn {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 1.3rem;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .m-btn:active { background: var(--accent); color: #0a0a0f; }
+
+    @media (max-width: 768px) {
+      .section-panel {
+        top: auto;
+        bottom: 0;
+        right: 0;
+        left: 0;
+        width: 100%;
+        max-height: 55vh;
+        border-radius: 22px 22px 0 0;
+        transform: translateY(100%);
+      }
+      .section-panel.visible {
+        transform: translateY(0);
+      }
+      .minimap { display: none; }
+      .mobile-controls { display: flex; }
+      .status-bar { bottom: 0.8rem; font-size: 0.78rem; padding: 0.45rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Intro -->
+  <div class="intro-overlay" id="intro">
+    <h1>Dipak <span>Pandey</span></h1>
+    <p>Master of Chemistry · Drive through my world<br>Use arrow keys to explore different sections</p>
+    <div class="controls-guide">
+      <div class="control-item">
+        <div class="keys"><span class="key">↑</span></div>
+        Accelerate
+      </div>
+      <div class="control-item">
+        <div class="keys"><span class="key">↓</span></div>
+        Brake / Reverse
+      </div>
+      <div class="control-item">
+        <div class="keys"><span class="key">←</span> <span class="key">→</span></div>
+        Steer
+      </div>
+    </div>
+    <button class="start-btn" id="startBtn">Start Driving 🚗</button>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud" id="hud" style="display:none;">
+    <div class="top-bar">
+      <div class="logo">DP.</div>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeToggle" title="Theme">☀️</button>
+      </div>
+    </div>
+
+    <!-- Minimap / Stations -->
+    <div class="minimap">
+      <h4>Stations</h4>
+      <div class="waypoint active" data-station="home"><span class="dot"></span> Home</div>
+      <div class="waypoint" data-station="about"><span class="dot"></span> About</div>
+      <div class="waypoint" data-station="skills"><span class="dot"></span> Skills</div>
+      <div class="waypoint" data-station="notes"><span class="dot"></span> Notes</div>
+      <div class="waypoint" data-station="quiz"><span class="dot"></span> Quiz</div>
+      <div class="waypoint" data-station="contact"><span class="dot"></span> Contact</div>
+    </div>
+
+    <!-- Status -->
+    <div class="status-bar">
+      <span>Speed: <strong id="speedVal">0</strong> km/h</span>
+      <span class="key-hint">
+        <span class="key">↑</span><span class="key">↓</span><span class="key">←</span><span class="key">→</span>
+        Drive to stations
+      </span>
+    </div>
+
+    <!-- Mobile Controls -->
+    <div class="mobile-controls">
+      <button class="m-btn" id="mUp">↑</button>
+      <div class="row">
+        <button class="m-btn" id="mLeft">←</button>
+        <button class="m-btn" id="mDown">↓</button>
+        <button class="m-btn" id="mRight">→</button>
+      </div>
+    </div>
+
+    <!-- Section Content Panel -->
+    <div class="section-panel" id="sectionPanel">
+      <div class="panel-header">
+        <h2 id="panelTitle">About</h2>
+        <button class="panel-close" id="panelClose">✕</button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // ===================== THEME =====================
+    const html = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+    function setTheme(t) {
+      html.setAttribute('data-theme', t);
+      themeToggle.textContent = t === 'dark' ? '☀️' : '🌙';
+      localStorage.setItem('dp-theme', t);
+    }
+    setTheme(localStorage.getItem('dp-theme') || 'dark');
+    themeToggle.addEventListener('click', () => {
+      setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // ===================== THREE.JS SCENE =====================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setClearColor(0x0a0a14);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0a0a14, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
+    camera.position.set(0, 12, 22);
+
+    // Lights
+    const ambient = new THREE.AmbientLight(0x404060, 0.6);
+    scene.add(ambient);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight.position.set(30, 50, 20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 120;
+    dirLight.shadow.camera.left = -50;
+    dirLight.shadow.camera.right = 50;
+    dirLight.shadow.camera.top = 50;
+    dirLight.shadow.camera.bottom = -50;
+    scene.add(dirLight);
+
+    // Ground
+    const groundGeo = new THREE.PlaneGeometry(200, 200);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.9, metalness: 0.1 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Grid helper for road feel
+    const grid = new THREE.GridHelper(200, 40, 0x222244, 0x151528);
+    grid.position.y = 0.02;
+    scene.add(grid);
+
+    // Road markings (simple)
+    function createRoad(x1, z1, x2, z2) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.sqrt(dx*dx + dz*dz);
+      const road = new THREE.Mesh(
+        new THREE.PlaneGeometry(6, len),
+        new THREE.MeshStandardMaterial({ color: 0x2a2a3e, roughness: 0.8 })
+      );
+      road.rotation.x = -Math.PI / 2;
+      road.position.set((x1+x2)/2, 0.03, (z1+z2)/2);
+      road.rotation.z = Math.atan2(dx, dz);
+      scene.add(road);
+    }
+
+    // Stations data
+    const stations = {
+      home:    { x: 0,  z: 0,  color: 0x22d3ee, label: 'Home' },
+      about:   { x: 0,  z: -35, color: 0xa78bfa, label: 'About' },
+      skills:  { x: 35, z: 0,  color: 0x34d399, label: 'Skills' },
+      notes:   { x: 0,  z: 35, color: 0xfbbf24, label: 'Notes' },
+      quiz:    { x: -35, z: 0, color: 0xf87171, label: 'Quiz' },
+      contact: { x: 25, z: -25, color: 0x60a5fa, label: 'Contact' }
+    };
+
+    // Create station platforms + labels
+    const stationMeshes = {};
+    Object.keys(stations).forEach(key => {
+      const s = stations[key];
+      // Platform
+      const plat = new THREE.Mesh(
+        new THREE.CylinderGeometry(5, 5.5, 0.6, 32),
+        new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.4, metalness: 0.3, emissive: s.color, emissiveIntensity: 0.15 })
+      );
+      plat.position.set(s.x, 0.3, s.z);
+      plat.receiveShadow = true;
+      plat.castShadow = true;
+      scene.add(plat);
+
+      // Glow ring
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(5.8, 0.15, 8, 40),
+        new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: 0.6 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(s.x, 0.7, s.z);
+      scene.add(ring);
+
+      // Floating label (sprite-like using canvas texture)
+      const canvasLabel = document.createElement('canvas');
+      canvasLabel.width = 256; canvasLabel.height = 64;
+      const ctx = canvasLabel.getContext('2d');
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.roundRect(0, 0, 256, 64, 16);
+      ctx.fill();
+      ctx.font = 'bold 28px Outfit, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(s.label, 128, 32);
+      const tex = new THREE.CanvasTexture(canvasLabel);
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(8, 2, 1);
+      sprite.position.set(s.x, 4.5, s.z);
+      scene.add(sprite);
+
+      stationMeshes[key] = { plat, ring, sprite };
+      createRoad(0, 0, s.x, s.z);
+    });
+
+    // ========== CAR ==========
+    const car = new THREE.Group();
+
+    // Body
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.3, metalness: 0.6 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 4.2), bodyMat);
+    body.position.y = 0.7;
+    body.castShadow = true;
+    car.add(body);
+
+    // Cabin
+    const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.5, transparent: true, opacity: 0.85 });
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 2.2), cabinMat);
+    cabin.position.set(0, 1.35, -0.2);
+    cabin.castShadow = true;
+    car.add(cabin);
+
+    // Wheels
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+    const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.35, 16);
+    const wheelPositions = [
+      [-1.15, 0.4, 1.3], [1.15, 0.4, 1.3],
+      [-1.15, 0.4, -1.3], [1.15, 0.4, -1.3]
+    ];
+    const wheels = [];
+    wheelPositions.forEach(pos => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(...pos);
+      w.castShadow = true;
+      car.add(w);
+      wheels.push(w);
+    });
+
+    // Headlights
+    const lightGeo = new THREE.SphereGeometry(0.18, 8, 8);
+    const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffaa });
+    [-0.7, 0.7].forEach(x => {
+      const l = new THREE.Mesh(lightGeo, lightMat);
+      l.position.set(x, 0.75, 2.1);
+      car.add(l);
+    });
+
+    car.position.set(0, 0, 8);
+    scene.add(car);
+
+    // Particles (subtle)
+    const pCount = 400;
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i*3] = (Math.random()-0.5)*120;
+      pPos[i*3+1] = Math.random()*15 + 2;
+      pPos[i*3+2] = (Math.random()-0.5)*120;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({ size: 0.12, color: 0x22d3ee, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // ========== CAR PHYSICS ==========
+    let speed = 0;
+    let angle = 0;
+    const maxSpeed = 0.55;
+    const accel = 0.018;
+    const friction = 0.012;
+    const turnSpeed = 0.045;
+
+    const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, w: false, s: false, a: false, d: false };
+
+    window.addEventListener('keydown', e => {
+      if (keys.hasOwnProperty(e.key)) { keys[e.key] = true; e.preventDefault(); }
+      if (['w','a','s','d'].includes(e.key.toLowerCase())) keys[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener('keyup', e => {
+      if (keys.hasOwnProperty(e.key)) keys[e.key] = false;
+      if (['w','a','s','d'].includes(e.key.toLowerCase())) keys[e.key.toLowerCase()] = false;
+    });
+
+    // Mobile
+    function bindMobile(id, key) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const down = () => { keys[key] = true; };
+      const up = () => { keys[key] = false; };
+      el.addEventListener('touchstart', e => { e.preventDefault(); down(); });
+      el.addEventListener('touchend', up);
+      el.addEventListener('mousedown', down);
+      el.addEventListener('mouseup', up);
+      el.addEventListener('mouseleave', up);
+    }
+    bindMobile('mUp', 'ArrowUp');
+    bindMobile('mDown', 'ArrowDown');
+    bindMobile('mLeft', 'ArrowLeft');
+    bindMobile('mRight', 'ArrowRight');
+
+    // Camera follow
+    const camOffset = new THREE.Vector3(0, 9, 16);
+    let currentStation = 'home';
+    let nearStation = null;
+
+    function updateCar() {
+      const up = keys.ArrowUp || keys.w;
+      const down = keys.ArrowDown || keys.s;
+      const left = keys.ArrowLeft || keys.a;
+      const right = keys.ArrowRight || keys.d;
+
+      if (up) speed = Math.min(speed + accel, maxSpeed);
+      else if (down) speed = Math.max(speed - accel, -maxSpeed * 0.5);
+      else {
+        if (speed > 0) speed = Math.max(0, speed - friction);
+        if (speed < 0) speed = Math.min(0, speed + friction);
+      }
+
+      if (Math.abs(speed) > 0.01) {
+        if (left) angle += turnSpeed * Math.sign(speed);
+        if (right) angle -= turnSpeed * Math.sign(speed);
+      }
+
+      car.rotation.y = angle;
+      car.position.x += Math.sin(angle) * speed;
+      car.position.z += Math.cos(angle) * speed;
+
+      // Bounds
+      car.position.x = Math.max(-90, Math.min(90, car.position.x));
+      car.position.z = Math.max(-90, Math.min(90, car.position.z));
+
+      // Wheel spin
+      wheels.forEach(w => { w.rotation.x -= speed * 3; });
+
+      // Camera follow (smooth)
+      const targetCam = new THREE.Vector3(
+        car.position.x - Math.sin(angle) * 14,
+        car.position.y + 8,
+        car.position.z - Math.cos(angle) * 14
+      );
+      camera.position.lerp(targetCam, 0.08);
+      camera.lookAt(car.position.x, car.position.y + 1.5, car.position.z);
+
+      // Speed display
+      document.getElementById('speedVal').textContent = Math.abs(Math.round(speed * 180));
+
+      // Check nearest station
+      let closest = null;
+      let closestDist = 12;
+      Object.keys(stations).forEach(key => {
+        const s = stations[key];
+        const dist = Math.hypot(car.position.x - s.x, car.position.z - s.z);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closest = key;
+        }
+      });
+
+      if (closest && closest !== nearStation) {
+        nearStation = closest;
+        openPanel(closest);
+        // Highlight minimap
+        document.querySelectorAll('.waypoint').forEach(w => {
+          w.classList.toggle('active', w.dataset.station === closest);
+        });
+      } else if (!closest && nearStation) {
+        // left station zone - optional keep panel open
+      }
+    }
+
+    // ===================== PANEL CONTENT =====================
+    const panel = document.getElementById('sectionPanel');
+    const panelTitle = document.getElementById('panelTitle');
+    const panelBody = document.getElementById('panelBody');
+
+    const content = {
+      home: {
+        title: 'Welcome Home',
+        html: `
+          <p>Hey, I’m <strong>Dipak Pandey</strong>.</p>
+          <p>Master’s in Chemistry from ASCOL, Tribhuvan University (2023).</p>
+          <p>Drive around using the arrow keys. Each glowing platform is a different section of my portfolio.</p>
+          <p style="margin-top:1rem; color:var(--accent);">🚗 Explore freely!</p>
+        `
+      },
+      about: {
+        title: 'About Me',
+        html: `
+          <p>Hey, I’m Dipak. I finished my Master’s in Chemistry from ASCOL, Tribhuvan University in 2023.</p>
+          <p>Those years were intense — long lab nights, endless notes, and the quiet satisfaction of finally understanding a reaction that refused to make sense for weeks.</p>
+          <p>Outside the lab I’m the kind of person who’ll drive up to places like Bhalupahad just to stand still for a while and take it all in. The mountains keep me grounded. Chemistry keeps my mind sharp.</p>
+          <p>Still learning, still exploring.</p>
+        `
+      },
+      skills: {
+        title: 'Skills & Academic',
+        html: `
+          <h3>🎓 Education</h3>
+          <p><strong>Master in Chemistry</strong><br>ASCOL · Tribhuvan University<br><span class="tag">2023</span></p>
+          <h3 style="margin-top:1.2rem;">Core Areas</h3>
+          <div>
+            <span class="tag">Inorganic Chemistry</span>
+            <span class="tag">Organic Chemistry</span>
+            <span class="tag">Physical Chemistry</span>
+            <span class="tag">Analytical Chemistry</span>
+            <span class="tag">Lab Techniques</span>
+            <span class="tag">Research</span>
+          </div>
+        `
+      },
+      notes: {
+        title: 'Study Notes',
+        html: `
+          <p>Upload subject-wise notes (PDF / TXT). Stored in your browser.</p>
+          <div class="upload-area" id="uploadArea">
+            <input type="file" id="noteInput" accept=".pdf,.txt,.md" multiple>
+            <div style="font-size:1.6rem;margin-bottom:0.4rem;">📂</div>
+            <div style="color:var(--muted);font-size:0.9rem;">Click to upload notes</div>
+          </div>
+          <div id="notesList"></div>
+        `
+      },
+      quiz: {
+        title: 'Chemistry Quiz',
+        html: `<div id="quizArea"></div>`
+      },
+      contact: {
+        title: 'Contact',
+        html: `
+          <p>Let’s connect.</p>
+          <a class="contact-link" href="mailto:imdipakpandey@gmail.com">
+            <span>✉️</span> imdipakpandey@gmail.com
+          </a>
+          <a class="contact-link" href="https://instagram.com/impdipakpandey" target="_blank">
+            <span>📸</span> Instagram @impdipakpandey
+          </a>
+          <a class="contact-link" href="https://www.linkedin.com/in/dipak-pandey-4b83901ab" target="_blank">
+            <span>💼</span> LinkedIn
+          </a>
+          <a class="contact-link" href="https://facebook.com/imdipakpandey" target="_blank">
+            <span>👥</span> Facebook
+          </a>
+        `
+      }
+    };
+
+    function openPanel(key) {
+      const c = content[key];
+      if (!c) return;
+      panelTitle.textContent = c.title;
+      panelBody.innerHTML = c.html;
+      panel.classList.add('visible');
+      currentStation = key;
+
+      if (key === 'notes') initNotesUI();
+      if (key === 'quiz') initQuizUI();
+    }
+
+    document.getElementById('panelClose').addEventListener('click', () => {
+      panel.classList.remove('visible');
+      nearStation = null;
+    });
+
+    // Click minimap to teleport car
+    document.querySelectorAll('.waypoint').forEach(w => {
+      w.addEventListener('click', () => {
+        const key = w.dataset.station;
+        const s = stations[key];
+        car.position.x = s.x;
+        car.position.z = s.z + 8;
+        speed = 0;
+        openPanel(key);
+        document.querySelectorAll('.waypoint').forEach(x => x.classList.remove('active'));
+        w.classList.add('active');
+      });
+    });
+
+    // ===================== NOTES =====================
+    const NOTES_KEY = 'dp-notes-v2';
+    let notesData = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]');
+
+    function initNotesUI() {
+      const area = document.getElementById('uploadArea');
+      const input = document.getElementById('noteInput');
+      const list = document.getElementById('notesList');
+      if (!area || !input) return;
+
+      area.onclick = () => input.click();
+      input.onchange = async () => {
+        for (const file of input.files) {
+          const isPdf = file.type === 'application/pdf' || file.name.endsWith('.pdf');
+          const reader = new FileReader();
+          const data = await new Promise(res => {
+            reader.onload = () => res(reader.result);
+            isPdf ? reader.readAsDataURL(file) : reader.readAsText(file);
+          });
+          notesData.unshift({ name: file.name, type: isPdf ? 'pdf' : 'text', data, date: Date.now() });
+        }
+        localStorage.setItem(NOTES_KEY, JSON.stringify(notesData));
+        renderNotesList();
+        input.value = '';
+      };
+      renderNotesList();
+    }
+
+    function renderNotesList() {
+      const list = document.getElementById('notesList');
+      if (!list) return;
+      if (notesData.length === 0) {
+        list.innerHTML = '<p style="color:var(--muted);font-size:0.9rem;">No notes uploaded yet.</p>';
+        return;
+      }
+      list.innerHTML = notesData.map((n, i) => `
+        <div class="note-item">
+          <span>${n.type === 'pdf' ? '📄' : '📝'} ${n.name}</span>
+          <div>
+            <button onclick="viewNote(${i})">View</button>
+            <button onclick="delNote(${i})" style="margin-left:4px;">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.viewNote = function(i) {
+      const n = notesData[i];
+      if (!n) return;
+      if (n.type === 'pdf') {
+        const w = window.open();
+        w.document.write('<iframe src="' + n.data + '" style="width:100%;height:100%;border:none;"></iframe>');
+      } else {
+        alert(n.data.slice(0, 2000));
+      }
+    };
+    window.delNote = function(i) {
+      notesData.splice(i, 1);
+      localStorage.setItem(NOTES_KEY, JSON.stringify(notesData));
+      renderNotesList();
+    };
+
+    // ===================== QUIZ =====================
+    const questions = [
+      { q: "Atomic number of Carbon?", options: ["4","6","8","12"], a: 1 },
+      { q: "Which is a noble gas?", options: ["Nitrogen","Oxygen","Argon","Chlorine"], a: 2 },
+      { q: "pH of pure water at 25°C?", options: ["0","7","14","1"], a: 1 },
+      { q: "Hybridization in ethyne (C₂H₂)?", options: ["sp³","sp²","sp","sp³d"], a: 2 },
+      { q: "Acid present in vinegar?", options: ["Citric","Acetic","Lactic","Formic"], a: 1 },
+      { q: "Solid → Gas process is called?", options: ["Evaporation","Condensation","Sublimation","Deposition"], a: 2 },
+      { q: "Benzene formula?", options: ["C₆H₆","C₆H₁₂","C₆H₁₄","C₆H₁₀"], a: 0 },
+      { q: "Strong electrolyte example?", options: ["Acetic acid","Ammonia","NaCl","Glucose"], a: 2 },
+      { q: "First law of thermodynamics relates to?", options: ["Entropy","Enthalpy","Conservation of energy","Free energy"], a: 2 },
+      { q: "Highest energy orbital (multi-electron)?", options: ["3d","4s","4p","3p"], a: 2 }
+    ];
+    let qIndex = 0, score = 0, answered = false;
+
+    function initQuizUI() {
+      qIndex = 0; score = 0; answered = false;
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const area = document.getElementById('quizArea');
+      if (!area) return;
+      if (qIndex >= questions.length) {
+        area.innerHTML = `
+          <div style="text-align:center;padding:1rem 0;">
+            <div style="font-size:2.5rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">${score}/${questions.length}</div>
+            <p style="margin:0.8rem 0 1.2rem;color:var(--muted);">${score === 10 ? 'Perfect! 🔥' : score >= 7 ? 'Great job!' : 'Keep practicing!'}</p>
+            <button class="start-btn" style="padding:0.6rem 1.5rem;font-size:0.95rem;" onclick="initQuizUI()">Play Again</button>
+          </div>`;
+        return;
+      }
+      const q = questions[qIndex];
+      area.innerHTML = `
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:0.5rem;">Question ${qIndex+1}/${questions.length} · Score: ${score}</p>
+        <h3 style="margin-bottom:1rem;">${q.q}</h3>
+        ${q.options.map((o,i) => `<button class="option-btn" data-i="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}
+        <button class="start-btn" id="nextQ" style="margin-top:1rem;padding:0.55rem 1.3rem;font-size:0.9rem;display:none;">Next →</button>
+      `;
+      area.querySelectorAll('.option-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (answered) return;
+          answered = true;
+          const i = +btn.dataset.i;
+          area.querySelectorAll('.option-btn').forEach(b => {
+            b.disabled = true;
+            if (+b.dataset.i === q.a) b.classList.add('correct');
+            else if (+b.dataset.i === i) b.classList.add('wrong');
+          });
+          if (i === q.a) score++;
+          document.getElementById('nextQ').style.display = 'inline-block';
+        });
+      });
+      document.getElementById('nextQ').onclick = () => { answered = false; qIndex++; renderQuestion(); };
+    }
+
+    // ===================== START & LOOP =====================
+    document.getElementById('startBtn').addEventListener('click', () => {
+      document.getElementById('intro').classList.add('hidden');
+      document.getElementById('hud').style.display = 'block';
+      openPanel('home');
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      updateCar();
+      particles.rotation.y += 0.0004;
+      // Station ring pulse
+      Object.values(stationMeshes).forEach(m => {
+        m.ring.rotation.z += 0.01;
+      });
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
