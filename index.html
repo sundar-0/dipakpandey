@@ -13,7 +13,7 @@
   <style>
     :root, [data-theme="dark"] {
       --bg: #06060b;
-      --panel: rgba(12, 12, 20, 0.94);
+      --panel: rgba(12, 12, 20, 0.95);
       --card: rgba(255,255,255,0.06);
       --border: rgba(255,255,255,0.12);
       --text: #f4f4f5;
@@ -26,7 +26,7 @@
     }
     [data-theme="light"] {
       --bg: #eef2ff;
-      --panel: rgba(255,255,255,0.96);
+      --panel: rgba(255,255,255,0.97);
       --card: rgba(0,0,0,0.04);
       --border: rgba(0,0,0,0.1);
       --text: #0f172a;
@@ -40,426 +40,295 @@
 
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      width: 100%;
-      height: 100%;
+      width: 100%; height: 100%;
       overflow: hidden;
       font-family: 'Outfit', system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
       touch-action: none;
       overscroll-behavior: none;
-      position: fixed;
-      inset: 0;
+      position: fixed; inset: 0;
     }
 
     #game-canvas {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      display: block;
-      width: 100%;
-      height: 100%;
+      position: fixed; inset: 0; z-index: 0;
+      display: block; width: 100%; height: 100%;
     }
 
-    .hud {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      pointer-events: none;
-    }
+    .hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
     .hud > * { pointer-events: auto; }
 
-    /* Top bar */
     .top-bar {
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      padding: 0.75rem 1rem;
-      padding-top: max(0.75rem, env(safe-area-inset-top));
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent);
-      z-index: 20;
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 0.65rem 0.9rem;
+      padding-top: max(0.65rem, env(safe-area-inset-top));
+      display: flex; justify-content: space-between; align-items: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);
+      z-index: 25;
     }
     [data-theme="light"] .top-bar {
-      background: linear-gradient(to bottom, rgba(255,255,255,0.75), transparent);
+      background: linear-gradient(to bottom, rgba(255,255,255,0.8), transparent);
     }
-
     .logo {
       font-family: 'Space Grotesk', sans-serif;
-      font-weight: 700;
-      font-size: 1.3rem;
+      font-weight: 700; font-size: 1.25rem;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
     }
-
-    .top-actions { display: flex; gap: 0.5rem; align-items: center; }
-
     .icon-btn {
-      width: 40px; height: 40px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-      transition: 0.2s;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      width: 40px; height: 40px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--panel);
+      color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     }
     .icon-btn:active { transform: scale(0.92); border-color: var(--accent); }
 
-    /* Status bar */
-    .status-bar {
+    /* Station chips - always visible on mobile */
+    .station-chips {
       position: absolute;
-      bottom: max(5.5rem, calc(env(safe-area-inset-bottom) + 5rem));
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 0.75rem;
-      align-items: center;
-      background: var(--panel);
-      border: 1px solid var(--border);
+      top: max(3.6rem, calc(env(safe-area-inset-top) + 3rem));
+      left: 0; right: 0;
+      display: flex; gap: 0.35rem;
+      padding: 0 0.65rem;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; z-index: 20;
+    }
+    .station-chips::-webkit-scrollbar { display: none; }
+    @media (min-width: 900px) { .station-chips { display: none; } }
+    .chip {
+      flex-shrink: 0;
+      padding: 0.38rem 0.8rem;
       border-radius: 999px;
-      padding: 0.45rem 1.1rem;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      font-size: 0.8rem;
-      color: var(--muted);
-      white-space: nowrap;
-      z-index: 15;
-      max-width: 92vw;
-    }
-    .status-bar strong { color: var(--accent); }
-    .key-hint { display: none; }
-    @media (min-width: 768px) {
-      .key-hint { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.4rem; }
-      .status-bar { bottom: 1.4rem; font-size: 0.88rem; padding: 0.55rem 1.3rem; }
-    }
-    .key {
-      display: inline-block;
-      padding: 0.12rem 0.4rem;
-      background: rgba(255,255,255,0.08);
-      border-radius: 5px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--text);
       border: 1px solid var(--border);
-    }
-    [data-theme="light"] .key { background: rgba(0,0,0,0.06); }
-
-    /* Minimap - desktop only */
-    .minimap {
-      position: absolute;
-      bottom: 1.4rem;
-      left: 1.2rem;
-      width: 150px;
       background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 0.65rem;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      font-size: 0.76rem;
-      z-index: 15;
-      display: none;
-    }
-    @media (min-width: 768px) {
-      .minimap { display: block; }
-    }
-    .minimap h4 {
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
       color: var(--muted);
-      margin-bottom: 0.4rem;
+      font-size: 0.76rem; font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      white-space: nowrap;
+    }
+    .chip.active, .chip:active {
+      background: linear-gradient(135deg, var(--accent), #06b6d4);
+      color: #0a0a0f; border-color: transparent;
+    }
+
+    /* Desktop minimap */
+    .minimap {
+      position: absolute; bottom: 1.3rem; left: 1.1rem;
+      width: 148px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 0.6rem; backdrop-filter: blur(14px);
+      font-size: 0.75rem; z-index: 15; display: none;
+    }
+    @media (min-width: 900px) { .minimap { display: block; } }
+    .minimap h4 {
+      font-size: 0.66rem; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.35rem;
     }
     .waypoint {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.32rem 0.45rem;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: 0.2s;
-      color: var(--muted);
+      display: flex; align-items: center; gap: 0.35rem;
+      padding: 0.3rem 0.4rem; border-radius: 8px;
+      cursor: pointer; color: var(--muted);
     }
     .waypoint:hover, .waypoint.active {
-      background: rgba(34,211,238,0.14);
-      color: var(--accent);
+      background: rgba(34,211,238,0.14); color: var(--accent);
     }
-    .waypoint .dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-      flex-shrink: 0;
+    .waypoint .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .status-bar {
+      position: absolute;
+      bottom: max(6.2rem, calc(env(safe-area-inset-bottom) + 5.6rem));
+      left: 50%; transform: translateX(-50%);
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 999px; padding: 0.4rem 1rem;
+      backdrop-filter: blur(14px); font-size: 0.78rem; color: var(--muted);
+      z-index: 15; white-space: nowrap;
+    }
+    .status-bar strong { color: var(--accent); }
+    @media (min-width: 900px) {
+      .status-bar { bottom: 1.3rem; font-size: 0.86rem; padding: 0.5rem 1.2rem; }
     }
 
-    /* Section Panel */
-    .section-panel {
+    /* Mobile controls - bigger & better */
+    .mobile-controls {
       position: absolute;
-      z-index: 30;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      bottom: max(0.6rem, env(safe-area-inset-bottom));
+      right: 0.7rem;
+      display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+      z-index: 25;
+    }
+    @media (min-width: 900px) { .mobile-controls { display: none; } }
+    .mobile-controls .row { display: flex; gap: 0.25rem; }
+    .m-btn {
+      width: 58px; height: 58px; border-radius: 16px;
+      border: 1px solid var(--border); background: var(--panel);
+      color: var(--text); font-size: 1.45rem;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none; -webkit-user-select: none;
+      touch-action: manipulation;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.3);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .m-btn:active, .m-btn.active {
+      background: var(--accent); color: #0a0a0f;
+      border-color: transparent; transform: scale(0.93);
+    }
+
+    /* Left side boost hint on mobile */
+    .drive-hint {
+      position: absolute;
+      bottom: max(0.8rem, env(safe-area-inset-bottom));
+      left: 0.75rem;
+      font-size: 0.72rem; color: var(--muted);
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0.4rem 0.7rem;
+      backdrop-filter: blur(10px);
+      z-index: 15;
+      max-width: 120px;
+      line-height: 1.35;
+    }
+    @media (min-width: 900px) { .drive-hint { display: none; } }
+
+    /* Section panel */
+    .section-panel {
+      position: absolute; z-index: 30;
+      background: var(--panel); border: 1px solid var(--border);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
       box-shadow: 0 20px 50px rgba(0,0,0,0.45);
-      display: flex;
-      flex-direction: column;
-      opacity: 0;
-      pointer-events: none;
+      display: flex; flex-direction: column;
+      opacity: 0; pointer-events: none;
       transition: opacity 0.35s, transform 0.35s;
-      /* Mobile first: bottom sheet */
-      bottom: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-      max-height: 58vh;
+      bottom: 0; left: 0; right: 0;
+      width: 100%; max-height: 55vh;
       border-radius: 20px 20px 0 0;
       transform: translateY(100%);
     }
     .section-panel.visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(0);
+      opacity: 1; pointer-events: auto; transform: translateY(0);
     }
-    /* Desktop: side panel */
-    @media (min-width: 768px) {
+    @media (min-width: 900px) {
       .section-panel {
-        top: 50%;
-        bottom: auto;
-        right: 1.4rem;
-        left: auto;
-        width: min(400px, 38vw);
-        max-height: 76vh;
+        top: 50%; bottom: auto; right: 1.3rem; left: auto;
+        width: min(400px, 36vw); max-height: 75vh;
         border-radius: 20px;
         transform: translateY(-50%) translateX(28px);
       }
-      .section-panel.visible {
-        transform: translateY(-50%) translateX(0);
-      }
+      .section-panel.visible { transform: translateY(-50%) translateX(0); }
     }
 
     .panel-header {
-      padding: 1rem 1.2rem;
+      padding: 0.9rem 1.15rem;
       border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      display: flex; justify-content: space-between; align-items: center;
       flex-shrink: 0;
     }
     .panel-header h2 {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-size: 1.1rem; font-weight: 700;
     }
     .panel-close {
-      width: 36px; height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text);
-      cursor: pointer;
-      font-size: 1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text); cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
     }
     .panel-close:active { background: var(--danger); color: #fff; border-color: transparent; }
 
     .panel-body {
-      padding: 1.1rem 1.2rem;
-      overflow-y: auto;
-      flex: 1;
+      padding: 1rem 1.15rem;
+      overflow-y: auto; flex: 1;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
       touch-action: pan-y;
     }
-    .panel-body p { color: var(--muted); margin-bottom: 0.8rem; line-height: 1.65; font-size: 0.95rem; }
-    .panel-body h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+    .panel-body p { color: var(--muted); margin-bottom: 0.75rem; line-height: 1.6; font-size: 0.93rem; }
+    .panel-body h3 { font-size: 0.98rem; margin-bottom: 0.45rem; }
     .tag {
-      display: inline-block;
-      padding: 0.22rem 0.65rem;
-      background: rgba(34,211,238,0.12);
-      color: var(--accent);
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 500;
-      margin: 0 0.3rem 0.35rem 0;
+      display: inline-block; padding: 0.2rem 0.6rem;
+      background: rgba(34,211,238,0.12); color: var(--accent);
+      border-radius: 999px; font-size: 0.76rem; font-weight: 500;
+      margin: 0 0.25rem 0.3rem 0;
     }
 
-    /* Mobile station chips (replaces minimap on phone) */
-    .station-chips {
-      position: absolute;
-      top: max(3.8rem, calc(env(safe-area-inset-top) + 3.2rem));
-      left: 0;
-      right: 0;
-      display: flex;
-      gap: 0.4rem;
-      padding: 0 0.75rem;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      z-index: 15;
-    }
-    .station-chips::-webkit-scrollbar { display: none; }
-    @media (min-width: 768px) {
-      .station-chips { display: none; }
-    }
-    .chip {
-      flex-shrink: 0;
-      padding: 0.4rem 0.85rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--muted);
-      font-size: 0.78rem;
-      font-weight: 500;
-      cursor: pointer;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      white-space: nowrap;
-      transition: 0.2s;
-    }
-    .chip.active, .chip:active {
-      background: linear-gradient(135deg, var(--accent), #06b6d4);
-      color: #0a0a0f;
-      border-color: transparent;
-    }
-
-    /* Mobile D-pad */
-    .mobile-controls {
-      position: absolute;
-      bottom: max(0.8rem, env(safe-area-inset-bottom));
-      right: 0.9rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.3rem;
-      z-index: 20;
-    }
-    @media (min-width: 768px) {
-      .mobile-controls { display: none; }
-    }
-    .mobile-controls .row {
-      display: flex;
-      gap: 0.3rem;
-    }
-    .m-btn {
-      width: 56px;
-      height: 56px;
+    /* Photo in panel */
+    .profile-photo {
+      width: 100%; max-width: 220px;
       border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text);
-      font-size: 1.4rem;
-      cursor: pointer;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      user-select: none;
-      -webkit-user-select: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: manipulation;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
-    }
-    .m-btn:active, .m-btn.active {
-      background: var(--accent);
-      color: #0a0a0f;
-      border-color: transparent;
-      transform: scale(0.94);
+      margin: 0 auto 1rem;
+      display: block;
+      border: 2px solid rgba(34,211,238,0.35);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      object-fit: cover;
+      aspect-ratio: 3/4;
     }
 
     /* Intro */
     .intro-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(6,6,11,0.94);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(6,6,11,0.95);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
       text-align: center;
-      padding: 1.5rem;
-      padding-top: max(1.5rem, env(safe-area-inset-top));
-      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+      padding: 1.4rem;
+      padding-top: max(1.4rem, env(safe-area-inset-top));
+      padding-bottom: max(1.4rem, env(safe-area-inset-bottom));
       transition: opacity 0.5s;
       overflow-y: auto;
     }
     .intro-overlay.hidden { opacity: 0; pointer-events: none; }
+    .intro-photo {
+      width: 110px; height: 110px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--accent);
+      box-shadow: 0 0 30px var(--glow);
+      margin-bottom: 1rem;
+    }
     .intro-overlay h1 {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(2rem, 8vw, 3.2rem);
-      margin-bottom: 0.4rem;
-      line-height: 1.15;
+      font-size: clamp(1.9rem, 7vw, 3rem);
+      margin-bottom: 0.35rem; line-height: 1.15;
     }
     .intro-overlay h1 span {
       background: linear-gradient(135deg, var(--accent), var(--accent2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
     }
     .intro-overlay p {
-      color: var(--muted);
-      max-width: 360px;
-      margin-bottom: 1.4rem;
-      font-size: 0.95rem;
-      line-height: 1.55;
+      color: var(--muted); max-width: 340px;
+      margin-bottom: 1.2rem; font-size: 0.92rem; line-height: 1.5;
     }
     .controls-guide {
-      display: flex;
-      gap: 1.2rem;
-      margin-bottom: 1.75rem;
-      flex-wrap: wrap;
-      justify-content: center;
+      display: flex; gap: 1rem; margin-bottom: 1.5rem;
+      flex-wrap: wrap; justify-content: center;
     }
     .control-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.35rem;
-      color: var(--muted);
-      font-size: 0.8rem;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 0.3rem; color: var(--muted); font-size: 0.78rem;
     }
-    .control-item .keys { display: flex; gap: 0.25rem; }
+    .control-item .keys { display: flex; gap: 0.22rem; }
+    .key {
+      display: inline-block; padding: 0.12rem 0.38rem;
+      background: rgba(255,255,255,0.08); border-radius: 5px;
+      font-size: 0.72rem; font-weight: 600; color: var(--text);
+      border: 1px solid var(--border);
+    }
+    [data-theme="light"] .key { background: rgba(0,0,0,0.06); }
     .start-btn {
-      padding: 0.85rem 2rem;
-      border-radius: 14px;
-      border: none;
+      padding: 0.85rem 1.9rem; border-radius: 14px; border: none;
       background: linear-gradient(135deg, var(--accent), #06b6d4);
-      color: #0a0a0f;
-      font-weight: 700;
-      font-size: 1rem;
-      cursor: pointer;
-      font-family: inherit;
-      box-shadow: 0 0 28px var(--glow);
-      transition: 0.25s;
-      min-height: 48px;
+      color: #0a0a0f; font-weight: 700; font-size: 1rem;
+      cursor: pointer; font-family: inherit;
+      box-shadow: 0 0 28px var(--glow); min-height: 48px;
     }
     .start-btn:active { transform: scale(0.97); }
 
-    /* Content helpers */
     .option-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 0.75rem 0.95rem;
-      margin-bottom: 0.45rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text);
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 0.9rem;
-      transition: 0.2s;
+      display: block; width: 100%; text-align: left;
+      padding: 0.72rem 0.9rem; margin-bottom: 0.4rem;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: transparent; color: var(--text);
+      cursor: pointer; font-family: inherit; font-size: 0.9rem;
       min-height: 44px;
     }
     .option-btn:active:not(:disabled) { border-color: var(--accent); background: rgba(34,211,238,0.1); }
@@ -468,62 +337,35 @@
     .option-btn:disabled { cursor: default; }
 
     .upload-area {
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      padding: 1.2rem;
-      text-align: center;
-      cursor: pointer;
-      margin-bottom: 0.9rem;
-      transition: 0.2s;
-      min-height: 80px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      border: 2px dashed var(--border); border-radius: 12px;
+      padding: 1.1rem; text-align: center; cursor: pointer;
+      margin-bottom: 0.85rem; min-height: 72px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
     .upload-area:active { border-color: var(--accent); }
     .upload-area input { display: none; }
 
     .note-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.65rem 0.8rem;
-      background: var(--card);
-      border-radius: 10px;
-      margin-bottom: 0.45rem;
-      font-size: 0.88rem;
-      gap: 0.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.6rem 0.75rem; background: var(--card);
+      border-radius: 10px; margin-bottom: 0.4rem;
+      font-size: 0.86rem; gap: 0.45rem;
     }
     .note-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
     .note-item button {
-      padding: 0.35rem 0.6rem;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text);
-      cursor: pointer;
-      font-size: 0.78rem;
-      font-family: inherit;
-      min-height: 32px;
-      flex-shrink: 0;
+      padding: 0.32rem 0.55rem; border-radius: 7px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text); cursor: pointer; font-size: 0.76rem;
+      font-family: inherit; min-height: 32px; flex-shrink: 0;
     }
     .note-item button:active { background: var(--accent); color: #0a0a0f; }
 
     .contact-link {
-      display: flex;
-      align-items: center;
-      gap: 0.7rem;
-      padding: 0.8rem 0.95rem;
-      background: var(--card);
-      border-radius: 12px;
-      margin-bottom: 0.5rem;
-      text-decoration: none;
-      color: var(--text);
-      transition: 0.2s;
-      border: 1px solid transparent;
-      min-height: 48px;
-      font-size: 0.9rem;
+      display: flex; align-items: center; gap: 0.65rem;
+      padding: 0.75rem 0.9rem; background: var(--card);
+      border-radius: 12px; margin-bottom: 0.45rem;
+      text-decoration: none; color: var(--text);
+      border: 1px solid transparent; min-height: 48px; font-size: 0.9rem;
     }
     .contact-link:active { border-color: var(--accent); }
   </style>
@@ -531,11 +373,11 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
-  <!-- Intro -->
   <div class="intro-overlay" id="intro">
+    <img src="dipak-pandey.jpg" alt="Dipak Pandey" class="intro-photo" />
     <h1>Dipak <span>Pandey</span></h1>
     <p>Master of Chemistry · Drive through my world<br>
-      <span id="introHint">Use arrow keys or on-screen controls</span>
+      <span id="introHint">Use on-screen buttons to drive on mobile</span>
     </p>
     <div class="controls-guide">
       <div class="control-item">
@@ -547,23 +389,19 @@
         Brake
       </div>
       <div class="control-item">
-        <div class="keys"><span class="key">←</span> <span class="key">→</span></div>
+        <div class="keys"><span class="key">←</span><span class="key">→</span></div>
         Steer
       </div>
     </div>
     <button class="start-btn" id="startBtn">Start Driving 🚗</button>
   </div>
 
-  <!-- HUD -->
   <div class="hud" id="hud" style="display:none;">
     <div class="top-bar">
       <div class="logo">DP.</div>
-      <div class="top-actions">
-        <button class="icon-btn" id="themeToggle" title="Theme" aria-label="Toggle theme">☀️</button>
-      </div>
+      <button class="icon-btn" id="themeToggle" aria-label="Theme">☀️</button>
     </div>
 
-    <!-- Mobile station chips -->
     <div class="station-chips" id="stationChips">
       <button class="chip active" data-station="home">Home</button>
       <button class="chip" data-station="about">About</button>
@@ -573,7 +411,6 @@
       <button class="chip" data-station="contact">Contact</button>
     </div>
 
-    <!-- Desktop minimap -->
     <div class="minimap">
       <h4>Stations</h4>
       <div class="waypoint active" data-station="home"><span class="dot"></span> Home</div>
@@ -585,24 +422,20 @@
     </div>
 
     <div class="status-bar">
-      <span>Speed: <strong id="speedVal">0</strong> km/h</span>
-      <span class="key-hint">
-        <span class="key">↑</span><span class="key">↓</span><span class="key">←</span><span class="key">→</span>
-        Drive
-      </span>
+      Speed: <strong id="speedVal">0</strong> km/h
     </div>
 
-    <!-- Mobile D-pad -->
+    <div class="drive-hint">Tap buttons → drive<br>Or tap chips ↑</div>
+
     <div class="mobile-controls">
-      <button class="m-btn" id="mUp" aria-label="Accelerate">↑</button>
+      <button class="m-btn" id="mUp" aria-label="Up">↑</button>
       <div class="row">
         <button class="m-btn" id="mLeft" aria-label="Left">←</button>
-        <button class="m-btn" id="mDown" aria-label="Brake">↓</button>
+        <button class="m-btn" id="mDown" aria-label="Down">↓</button>
         <button class="m-btn" id="mRight" aria-label="Right">→</button>
       </div>
     </div>
 
-    <!-- Section Panel -->
     <div class="section-panel" id="sectionPanel">
       <div class="panel-header">
         <h2 id="panelTitle">About</h2>
@@ -614,145 +447,167 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    // Detect mobile
     const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-      || (navigator.maxTouchPoints > 0 && window.innerWidth < 900);
+      || (('ontouchstart' in window) && window.innerWidth < 900);
+
     if (isMobile) {
-      document.getElementById('introHint').textContent = 'Use the on-screen buttons to drive';
+      document.getElementById('introHint').textContent = 'Use the buttons on the bottom-right to drive';
     }
 
-    // THEME
+    // Theme
     const html = document.documentElement;
     const themeToggle = document.getElementById('themeToggle');
     function setTheme(t) {
       html.setAttribute('data-theme', t);
       themeToggle.textContent = t === 'dark' ? '☀️' : '🌙';
       localStorage.setItem('dp-theme', t);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#06060b' : '#eef2ff');
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', t === 'dark' ? '#06060b' : '#eef2ff');
     }
     setTheme(localStorage.getItem('dp-theme') || 'dark');
     themeToggle.addEventListener('click', () => {
       setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
     });
 
-    // THREE.JS
+    // THREE
     const canvas = document.getElementById('game-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: false, powerPreference: isMobile ? 'low-power' : 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({
+      canvas, antialias: !isMobile, alpha: false,
+      powerPreference: isMobile ? 'low-power' : 'high-performance'
+    });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.shadowMap.enabled = !isMobile;
     renderer.setClearColor(0x0a0a14);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0a0a14, isMobile ? 0.018 : 0.012);
+    scene.fog = new THREE.FogExp2(0x0a0a14, isMobile ? 0.02 : 0.013);
 
-    const camera = new THREE.PerspectiveCamera(isMobile ? 65 : 60, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(0, 12, 22);
+    const camera = new THREE.PerspectiveCamera(isMobile ? 68 : 60, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera.position.set(0, 11, 20);
 
-    const ambient = new THREE.AmbientLight(0x404060, 0.7);
-    scene.add(ambient);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
-    dirLight.position.set(30, 50, 20);
-    if (!isMobile) {
-      dirLight.castShadow = true;
-      dirLight.shadow.mapSize.set(512, 512);
-    }
+    scene.add(new THREE.AmbientLight(0x404060, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+    dirLight.position.set(25, 45, 18);
+    if (!isMobile) dirLight.castShadow = true;
     scene.add(dirLight);
 
-    // Ground
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(160, 160),
+      new THREE.PlaneGeometry(140, 140),
       new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.9 })
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = !isMobile;
     scene.add(ground);
 
-    const grid = new THREE.GridHelper(160, 32, 0x222244, 0x151528);
+    const grid = new THREE.GridHelper(140, 28, 0x222244, 0x151528);
     grid.position.y = 0.02;
     scene.add(grid);
 
-    // Stations
     const stations = {
-      home:    { x: 0,  z: 0,   color: 0x22d3ee, label: 'Home' },
-      about:   { x: 0,  z: -32, color: 0xa78bfa, label: 'About' },
-      skills:  { x: 32, z: 0,   color: 0x34d399, label: 'Skills' },
-      notes:   { x: 0,  z: 32,  color: 0xfbbf24, label: 'Notes' },
-      quiz:    { x: -32, z: 0,  color: 0xf87171, label: 'Quiz' },
-      contact: { x: 22, z: -22, color: 0x60a5fa, label: 'Contact' }
+      home:    { x: 0,   z: 0,   color: 0x22d3ee, label: 'Home' },
+      about:   { x: 0,   z: -28, color: 0xa78bfa, label: 'About' },
+      skills:  { x: 28,  z: 0,   color: 0x34d399, label: 'Skills' },
+      notes:   { x: 0,   z: 28,  color: 0xfbbf24, label: 'Notes' },
+      quiz:    { x: -28, z: 0,   color: 0xf87171, label: 'Quiz' },
+      contact: { x: 20,  z: -20, color: 0x60a5fa, label: 'Contact' }
     };
 
     function createRoad(x1, z1, x2, z2) {
       const dx = x2 - x1, dz = z2 - z1;
-      const len = Math.sqrt(dx*dx + dz*dz);
+      const len = Math.sqrt(dx * dx + dz * dz);
       const road = new THREE.Mesh(
-        new THREE.PlaneGeometry(5.5, len),
+        new THREE.PlaneGeometry(5, len),
         new THREE.MeshStandardMaterial({ color: 0x2a2a3e, roughness: 0.85 })
       );
       road.rotation.x = -Math.PI / 2;
-      road.position.set((x1+x2)/2, 0.03, (z1+z2)/2);
+      road.position.set((x1 + x2) / 2, 0.03, (z1 + z2) / 2);
       road.rotation.z = Math.atan2(dx, dz);
       scene.add(road);
     }
 
     const stationMeshes = {};
+    const texLoader = new THREE.TextureLoader();
+
     Object.keys(stations).forEach(key => {
       const s = stations[key];
       const plat = new THREE.Mesh(
-        new THREE.CylinderGeometry(4.5, 5, 0.55, isMobile ? 16 : 28),
-        new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.4, metalness: 0.3, emissive: s.color, emissiveIntensity: 0.18 })
+        new THREE.CylinderGeometry(4.2, 4.6, 0.5, isMobile ? 14 : 24),
+        new THREE.MeshStandardMaterial({
+          color: s.color, roughness: 0.4, metalness: 0.3,
+          emissive: s.color, emissiveIntensity: 0.2
+        })
       );
-      plat.position.set(s.x, 0.28, s.z);
+      plat.position.set(s.x, 0.25, s.z);
       scene.add(plat);
 
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(5.2, 0.14, 6, isMobile ? 24 : 36),
+        new THREE.TorusGeometry(4.9, 0.13, 6, isMobile ? 20 : 32),
         new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: 0.55 })
       );
       ring.rotation.x = Math.PI / 2;
-      ring.position.set(s.x, 0.65, s.z);
+      ring.position.set(s.x, 0.6, s.z);
       scene.add(ring);
 
-      // Label
+      // Label sprite
       const c = document.createElement('canvas');
       c.width = 256; c.height = 64;
       const ctx = c.getContext('2d');
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
-      if (ctx.roundRect) ctx.roundRect(0, 0, 256, 64, 14);
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(0, 0, 256, 64, 14); ctx.fill(); }
       else ctx.fillRect(0, 0, 256, 64);
-      ctx.fill();
       ctx.font = 'bold 26px Outfit, sans-serif';
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(s.label, 128, 32);
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
-      sprite.scale.set(7, 1.75, 1);
-      sprite.position.set(s.x, 4.2, s.z);
+      sprite.scale.set(6.5, 1.6, 1);
+      sprite.position.set(s.x, 4, s.z);
       scene.add(sprite);
 
       stationMeshes[key] = { plat, ring, sprite };
       createRoad(0, 0, s.x, s.z);
     });
 
+    // Photo billboard at Home
+    texLoader.load('dipak-pandey.jpg', (texture) => {
+      texture.minFilter = THREE.LinearFilter;
+      const photoMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+      const photoPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 7.2), photoMat);
+      photoPlane.position.set(-7, 4.2, 2);
+      photoPlane.rotation.y = 0.4;
+      scene.add(photoPlane);
+
+      // Frame
+      const frame = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.9, 7.6),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+      );
+      frame.position.set(-7.02, 4.2, 1.98);
+      frame.rotation.y = 0.4;
+      scene.add(frame);
+    });
+
     // CAR
     const car = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.3, metalness: 0.55 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 4), bodyMat);
-    body.position.y = 0.65;
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(2, 0.6, 3.8),
+      new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.3, metalness: 0.55 })
+    );
+    body.position.y = 0.6;
     car.add(body);
 
     const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(1.7, 0.65, 2.1),
-      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.45, transparent: true, opacity: 0.85 })
+      new THREE.BoxGeometry(1.6, 0.6, 2),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.4, transparent: true, opacity: 0.85 })
     );
-    cabin.position.set(0, 1.25, -0.15);
+    cabin.position.set(0, 1.15, -0.15);
     car.add(cabin);
 
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.85 });
-    const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.32, isMobile ? 10 : 14);
+    const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.3, isMobile ? 8 : 12);
     const wheels = [];
-    [[-1.1,0.38,1.2],[1.1,0.38,1.2],[-1.1,0.38,-1.2],[1.1,0.38,-1.2]].forEach(pos => {
+    [[-1.05, 0.35, 1.15], [1.05, 0.35, 1.15], [-1.05, 0.35, -1.15], [1.05, 0.35, -1.15]].forEach(pos => {
       const w = new THREE.Mesh(wheelGeo, wheelMat);
       w.rotation.z = Math.PI / 2;
       w.position.set(...pos);
@@ -761,59 +616,53 @@
     });
 
     const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffaa });
-    [-0.65, 0.65].forEach(x => {
-      const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), lightMat);
-      l.position.set(x, 0.7, 2);
+    [-0.6, 0.6].forEach(x => {
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), lightMat);
+      l.position.set(x, 0.65, 1.9);
       car.add(l);
     });
 
-    car.position.set(0, 0, 7);
+    car.position.set(0, 0, 6);
     scene.add(car);
 
-    // Particles (fewer on mobile)
-    const pCount = isMobile ? 180 : 350;
+    // Particles
+    const pCount = isMobile ? 120 : 280;
     const pPos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
-      pPos[i*3] = (Math.random()-0.5)*100;
-      pPos[i*3+1] = Math.random()*12 + 1;
-      pPos[i*3+2] = (Math.random()-0.5)*100;
+      pPos[i * 3] = (Math.random() - 0.5) * 90;
+      pPos[i * 3 + 1] = Math.random() * 10 + 1;
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * 90;
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
-      size: 0.11, color: 0x22d3ee, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending
-    }));
-    scene.add(particles);
+    scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({
+      size: 0.1, color: 0x22d3ee, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending
+    })));
 
-    // PHYSICS
-    let speed = 0;
-    let angle = 0;
-    const maxSpeed = isMobile ? 0.48 : 0.55;
-    const accel = isMobile ? 0.02 : 0.018;
-    const friction = 0.014;
-    const turnSpeed = isMobile ? 0.055 : 0.045;
+    // Controls
+    let speed = 0, angle = 0;
+    const maxSpeed = isMobile ? 0.52 : 0.55;
+    const accel = isMobile ? 0.022 : 0.018;
+    const friction = 0.015;
+    const turnSpeed = isMobile ? 0.06 : 0.045;
 
     const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, w: false, s: false, a: false, d: false };
 
     window.addEventListener('keydown', e => {
       if (keys.hasOwnProperty(e.key)) { keys[e.key] = true; e.preventDefault(); }
       const k = e.key.toLowerCase();
-      if (['w','a','s','d'].includes(k)) keys[k] = true;
+      if (['w', 'a', 's', 'd'].includes(k)) keys[k] = true;
     });
     window.addEventListener('keyup', e => {
       if (keys.hasOwnProperty(e.key)) keys[e.key] = false;
       const k = e.key.toLowerCase();
-      if (['w','a','s','d'].includes(k)) keys[k] = false;
+      if (['w', 'a', 's', 'd'].includes(k)) keys[k] = false;
     });
 
-    // Robust mobile touch controls
-    function bindMobileBtn(id, keyName) {
+    function bindBtn(id, keyName) {
       const el = document.getElementById(id);
       if (!el) return;
-      const set = (v) => {
-        keys[keyName] = v;
-        el.classList.toggle('active', v);
-      };
+      const set = (v) => { keys[keyName] = v; el.classList.toggle('active', v); };
       const start = (e) => { e.preventDefault(); e.stopPropagation(); set(true); };
       const end = (e) => { e.preventDefault(); set(false); };
       el.addEventListener('touchstart', start, { passive: false });
@@ -823,10 +672,10 @@
       el.addEventListener('mouseup', end);
       el.addEventListener('mouseleave', end);
     }
-    bindMobileBtn('mUp', 'ArrowUp');
-    bindMobileBtn('mDown', 'ArrowDown');
-    bindMobileBtn('mLeft', 'ArrowLeft');
-    bindMobileBtn('mRight', 'ArrowRight');
+    bindBtn('mUp', 'ArrowUp');
+    bindBtn('mDown', 'ArrowDown');
+    bindBtn('mLeft', 'ArrowLeft');
+    bindBtn('mRight', 'ArrowRight');
 
     let nearStation = null;
 
@@ -851,34 +700,29 @@
       car.rotation.y = angle;
       car.position.x += Math.sin(angle) * speed;
       car.position.z += Math.cos(angle) * speed;
-      car.position.x = Math.max(-75, Math.min(75, car.position.x));
-      car.position.z = Math.max(-75, Math.min(75, car.position.z));
+      car.position.x = Math.max(-65, Math.min(65, car.position.x));
+      car.position.z = Math.max(-65, Math.min(65, car.position.z));
 
-      wheels.forEach(w => { w.rotation.x -= speed * 2.8; });
+      wheels.forEach(w => { w.rotation.x -= speed * 2.6; });
 
-      // Camera
-      const camDist = isMobile ? 12 : 14;
-      const camH = isMobile ? 7.5 : 8.5;
+      const camDist = isMobile ? 11 : 13.5;
+      const camH = isMobile ? 7 : 8.2;
       const targetCam = new THREE.Vector3(
         car.position.x - Math.sin(angle) * camDist,
         car.position.y + camH,
         car.position.z - Math.cos(angle) * camDist
       );
-      camera.position.lerp(targetCam, isMobile ? 0.12 : 0.08);
-      camera.lookAt(car.position.x, car.position.y + 1.2, car.position.z);
+      camera.position.lerp(targetCam, isMobile ? 0.14 : 0.09);
+      camera.lookAt(car.position.x, car.position.y + 1.1, car.position.z);
 
-      document.getElementById('speedVal').textContent = Math.abs(Math.round(speed * 175));
+      document.getElementById('speedVal').textContent = Math.abs(Math.round(speed * 170));
 
-      // Station proximity
       let closest = null;
-      let closestDist = isMobile ? 10 : 11;
+      let closestDist = isMobile ? 9.5 : 10.5;
       Object.keys(stations).forEach(key => {
         const s = stations[key];
         const dist = Math.hypot(car.position.x - s.x, car.position.z - s.z);
-        if (dist < closestDist) {
-          closestDist = dist;
-          closest = key;
-        }
+        if (dist < closestDist) { closestDist = dist; closest = key; }
       });
 
       if (closest && closest !== nearStation) {
@@ -901,14 +745,18 @@
     const content = {
       home: {
         title: 'Welcome',
-        html: `<p>Hey, I’m <strong>Dipak Pandey</strong>.</p>
+        html: `
+          <img src="dipak-pandey.jpg" alt="Dipak Pandey" class="profile-photo" />
+          <p>Hey, I’m <strong>Dipak Pandey</strong>.</p>
           <p>Master’s in Chemistry from ASCOL, Tribhuvan University (2023).</p>
-          <p>Drive to the glowing platforms or tap the chips above to explore each section.</p>
-          <p style="color:var(--accent);margin-top:0.8rem;">🚗 Have fun exploring!</p>`
+          <p>Drive to glowing platforms or tap the chips above to explore.</p>
+          <p style="color:var(--accent);">🚗 Have fun!</p>`
       },
       about: {
         title: 'About Me',
-        html: `<p>Hey, I’m Dipak. I finished my Master’s in Chemistry from ASCOL, Tribhuvan University in 2023.</p>
+        html: `
+          <img src="dipak-pandey.jpg" alt="Dipak Pandey" class="profile-photo" />
+          <p>Hey, I’m Dipak. I finished my Master’s in Chemistry from ASCOL, Tribhuvan University in 2023.</p>
           <p>Those years were intense — long lab nights, endless notes, and the quiet satisfaction of finally understanding a reaction that refused to make sense for weeks.</p>
           <p>Outside the lab I’m the kind of person who’ll drive up to places like Bhalupahad just to stand still for a while. The mountains keep me grounded. Chemistry keeps my mind sharp.</p>
           <p>Still learning, still exploring.</p>`
@@ -917,7 +765,7 @@
         title: 'Skills & Academic',
         html: `<h3>🎓 Education</h3>
           <p><strong>Master in Chemistry</strong><br>ASCOL · Tribhuvan University<br><span class="tag">2023</span></p>
-          <h3 style="margin-top:1rem;">Core Areas</h3>
+          <h3 style="margin-top:0.9rem;">Core Areas</h3>
           <div>
             <span class="tag">Inorganic</span>
             <span class="tag">Organic</span>
@@ -932,8 +780,8 @@
         html: `<p>Upload PDF or text notes. Saved in your browser.</p>
           <div class="upload-area" id="uploadArea">
             <input type="file" id="noteInput" accept=".pdf,.txt,.md" multiple>
-            <div style="font-size:1.5rem;margin-bottom:0.3rem;">📂</div>
-            <div style="color:var(--muted);font-size:0.88rem;">Tap to upload</div>
+            <div style="font-size:1.4rem;margin-bottom:0.25rem;">📂</div>
+            <div style="color:var(--muted);font-size:0.86rem;">Tap to upload</div>
           </div>
           <div id="notesList"></div>`
       },
@@ -970,21 +818,17 @@
       const s = stations[key];
       if (!s) return;
       car.position.x = s.x;
-      car.position.z = s.z + 7;
+      car.position.z = s.z + 6;
       speed = 0;
       openPanel(key);
       setActiveStation(key);
       nearStation = key;
     }
 
-    document.querySelectorAll('.waypoint').forEach(w => {
-      w.addEventListener('click', () => goToStation(w.dataset.station));
-    });
-    document.querySelectorAll('.chip').forEach(c => {
-      c.addEventListener('click', () => goToStation(c.dataset.station));
-    });
+    document.querySelectorAll('.waypoint').forEach(w => w.addEventListener('click', () => goToStation(w.dataset.station)));
+    document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => goToStation(c.dataset.station)));
 
-    // NOTES
+    // Notes
     const NOTES_KEY = 'dp-notes-v2';
     let notesData = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]');
 
@@ -1014,7 +858,7 @@
       const list = document.getElementById('notesList');
       if (!list) return;
       if (!notesData.length) {
-        list.innerHTML = '<p style="color:var(--muted);font-size:0.88rem;">No notes yet.</p>';
+        list.innerHTML = '<p style="color:var(--muted);font-size:0.86rem;">No notes yet.</p>';
         return;
       }
       list.innerHTML = notesData.map((n, i) =>
@@ -1034,9 +878,7 @@
       if (n.type === 'pdf') {
         const w = window.open();
         if (w) w.document.write('<iframe src="' + n.data + '" style="width:100%;height:100%;border:none;"></iframe>');
-      } else {
-        alert(n.data.slice(0, 1800));
-      }
+      } else alert(n.data.slice(0, 1800));
     };
     window.delNote = function(i) {
       notesData.splice(i, 1);
@@ -1044,7 +886,7 @@
       renderNotesList();
     };
 
-    // QUIZ
+    // Quiz
     const questions = [
       { q: "Atomic number of Carbon?", options: ["4","6","8","12"], a: 1 },
       { q: "Which is a noble gas?", options: ["Nitrogen","Oxygen","Argon","Chlorine"], a: 2 },
@@ -1068,19 +910,19 @@
       const area = document.getElementById('quizArea');
       if (!area) return;
       if (qIndex >= questions.length) {
-        area.innerHTML = `<div style="text-align:center;padding:0.8rem 0;">
-          <div style="font-size:2.2rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">${score}/${questions.length}</div>
-          <p style="margin:0.7rem 0 1rem;color:var(--muted);font-size:0.95rem;">${score === 10 ? 'Perfect! 🔥' : score >= 7 ? 'Great job!' : 'Keep practicing!'}</p>
-          <button class="start-btn" style="padding:0.55rem 1.3rem;font-size:0.92rem;" onclick="initQuizUI()">Play Again</button>
+        area.innerHTML = `<div style="text-align:center;padding:0.7rem 0;">
+          <div style="font-size:2.1rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">${score}/${questions.length}</div>
+          <p style="margin:0.6rem 0 0.9rem;color:var(--muted);font-size:0.92rem;">${score === 10 ? 'Perfect! 🔥' : score >= 7 ? 'Great job!' : 'Keep practicing!'}</p>
+          <button class="start-btn" style="padding:0.5rem 1.2rem;font-size:0.9rem;" onclick="initQuizUI()">Play Again</button>
         </div>`;
         return;
       }
       const q = questions[qIndex];
       area.innerHTML = `
-        <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.45rem;">Q ${qIndex+1}/${questions.length} · Score: ${score}</p>
-        <h3 style="margin-bottom:0.9rem;font-size:1.05rem;">${q.q}</h3>
-        ${q.options.map((o,i) => `<button class="option-btn" data-i="${i}" type="button">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}
-        <button class="start-btn" id="nextQ" type="button" style="margin-top:0.9rem;padding:0.5rem 1.2rem;font-size:0.9rem;display:none;">Next →</button>
+        <p style="color:var(--muted);font-size:0.8rem;margin-bottom:0.4rem;">Q ${qIndex + 1}/${questions.length} · Score: ${score}</p>
+        <h3 style="margin-bottom:0.8rem;font-size:1rem;">${q.q}</h3>
+        ${q.options.map((o, i) => `<button class="option-btn" data-i="${i}" type="button">${String.fromCharCode(65 + i)}. ${o}</button>`).join('')}
+        <button class="start-btn" id="nextQ" type="button" style="margin-top:0.8rem;padding:0.48rem 1.1rem;font-size:0.88rem;display:none;">Next →</button>
       `;
       area.querySelectorAll('.option-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1099,21 +941,18 @@
       document.getElementById('nextQ').onclick = () => { answered = false; qIndex++; renderQuestion(); };
     }
 
-    // START
     document.getElementById('startBtn').addEventListener('click', () => {
       document.getElementById('intro').classList.add('hidden');
       document.getElementById('hud').style.display = 'block';
       openPanel('home');
     });
 
-    // Prevent scroll/zoom gestures
     document.addEventListener('gesturestart', e => e.preventDefault());
     document.addEventListener('gesturechange', e => e.preventDefault());
 
     function animate() {
       requestAnimationFrame(animate);
       updateCar();
-      particles.rotation.y += 0.00035;
       Object.values(stationMeshes).forEach(m => { m.ring.rotation.z += 0.008; });
       renderer.render(scene, camera);
     }
@@ -1124,14 +963,12 @@
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
-
-    // Orientation change
     window.addEventListener('orientationchange', () => {
       setTimeout(() => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
-      }, 150);
+      }, 180);
     });
   </script>
 </body>
